@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vic Hop hub</title>
+<!-- vichop-hub.ps1's page: the Vic Hop panel of the Linux hub's page (crates/hub/src/page.html), for the
+     all-Windows setup. Watchers are added with A in "Vic Hop watchers" (vichop-setup.ps1). -->
+<style>
+  :root { --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e3e1da; --info: #2f6fd6; --bad: #c0392b; --chip: #efede6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141412; --panel: #1d1d1a; --ink: #ecebe6; --muted: #a09f98; --line: #2e2d29; --info: #6aa1ff; --bad: #ef6b5b; --chip: #26251f; }
+  }
+  body { margin: 0; padding-top: 20px; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  small, .muted { color: var(--muted); }
+  .bad { color: var(--bad); }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+  section { margin: 0 20px 20px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; } td { padding: 2px 12px 2px 0; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<section aria-label="Private Vic Hop">
+  <h2>Private Vic Hop <small>· watchers' nights, the queue Revo searchers take from, recent redirects</small></h2>
+  <div id="vh"><p class="muted">No watcher yet: add one with A in "Vic Hop watchers" on the watchers' desktop.</p></div>
+</section>
+<script>
+const vh = document.getElementById('vh');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const post = (url, body) => fetch(url, {method: 'POST', headers: {'X-BSS': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+// a watcher's private server link to the clipboard, never shown on the page
+async function copyLink(n, btn) {
+  const r = await fetch(`/api/link/${n}`, {headers: {'X-BSS': '1'}});
+  if (!r.ok) return alert(await r.text());
+  const link = await r.text();
+  try { await navigator.clipboard.writeText(link); }
+  catch (e) {
+    const t = document.createElement('textarea');
+    t.value = link; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = 'Copy link'; }, 1500);
+}
+const dur = s => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+const what = e => e.kind === 'redirect' ? (e.kept ? `alt ${e.searcher} stays in watcher ${e.watcher}'s night (Revo picked another server)` : `alt ${e.searcher} sent to watcher ${e.watcher}`)
+  : e.kind === 'night_end' ? `watcher ${e.watcher}: night over after ${dur(e.len_s)}, ${e.taken_by ? 'searched by alt ' + e.taken_by : 'not searched'}`
+  : e.kind === 'night' ? `watcher ${e.watcher}: night`
+  : e.kind === 'landed' ? `alt ${e.searcher} is in watcher ${e.watcher}'s server`
+  : e.kind === 'main' ? (e.watcher ? `main is in watcher ${e.watcher}'s server` : `<strong class="bad">main followed a redirect into a server no watcher reports (a public one?)</strong>`)
+  : e.kind === 'mismatch' ? `<strong class="bad">alt ${e.searcher} sent to watcher ${e.watcher} landed in ${e.owner ? `watcher ${e.owner}'s server: their numbers are swapped (swap them in -Watchers)` : 'a server no watcher reports: check watcher ' + e.watcher + "'s link"}</strong>`
+  : `${esc(e.kind)} alt ${e.searcher} → watcher ${e.watcher}`;
+async function vichop() {
+  if (document.hidden) return;
+  try {
+    const d = await fetch('/api/vichop').then(r => r.json());
+    const ws = Object.entries(d.watchers);
+    for (const n of d.outside) if (!(n in d.watchers)) ws.push([String(n), null]);
+    if (!ws.length) return;
+    // Day, Night (queued), then its searcher's Joining (sent), Searching (landed), Searched (hopped on)
+    const phase = w => !w ? 'not reporting' : w.quiet ? 'quiet ' + dur(w.age_s) : w.night_s == null ? (w.state === 'day' ? 'Day' : esc(w.state))
+      : `<strong>${({joining: 'Joining', searching: 'Searching', searched: 'Searched'})[w.phase] || 'Night'}</strong>`;
+    const rows = ws.map(([n, w]) => `<tr><td>Watcher ${n}</td><td>${phase(w)}</td>
+      <td>${w && w.night_s != null ? (w.taken_by ? 'alt ' + w.taken_by : 'queued') + ' · night ' + dur(w.night_s) : ''}</td>
+      <td class="muted">${esc(((w && w.server) || '').slice(0, 8))}</td>
+      <td><button data-outside="${n}">Link</button> <button data-copy="${n}">Copy link</button></td></tr>`).join('');
+    const evs = d.events.slice(0, 10).map(e => `<li>${new Date(e.t * 1000).toLocaleTimeString()} ${what(e)}</li>`).join('');
+    // all-time counts (vichop.jsonl); Vicious = main followed that searcher into a night
+    const c = k => (d.counts || {})[k] || {};
+    const nights = Object.entries(c('nights')).map(([w, n]) => `watcher ${w}: ${n}`).join(', ') || 'none';
+    const srch = Object.keys(c('sent')).map(s => `alt ${s}: sent ${c('sent')[s]}, landed ${c('landed')[s] || 0}, Vicious ${c('vicious')[s] || 0}`).join(' · ') || 'none';
+    vh.innerHTML = `<table>${rows}</table><p>Queue: ${d.queue.length ? d.queue.map(w => 'watcher ' + w).join(', ') : 'empty'}</p>
+      <p class="muted">Nights seen: ${nights}<br>Searchers (Vicious = main followed it into a night): ${srch}</p><ul class="muted">${evs}</ul>`;
+  } catch (e) { /* hub restarting */ }
+}
+// a watcher's link: replace it, or remove the watcher (the table is redrawn, so delegate)
+vh.onclick = async ev => {
+  if (ev.target.dataset && ev.target.dataset.copy) return copyLink(ev.target.dataset.copy, ev.target);
+  const n = ev.target.dataset && ev.target.dataset.outside;
+  if (!n) return;
+  const link = prompt(`Watcher ${n}: paste its new private server link, or leave empty to remove the watcher:`);
+  if (link === null) return;
+  const r = await post(`/api/vichop/outside/${n}`, {link});
+  alert(await r.text());
+  vichop();
+};
+vichop();
+setInterval(vichop, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) vichop(); });
+</script>
+</body>
+</html>
