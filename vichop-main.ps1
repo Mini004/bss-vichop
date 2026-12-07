@@ -15,6 +15,9 @@ main joined such a public server -> open the private server (may get the 267 kic
 A Windows searcher's redirect (101-149) counts only after the hub logged it landing in the
 watcher's server (12-06: one that did not get there sent main to the wrong server). After a follow,
 the server main joined goes to the hub (/api/vichop/main): the panel shows whether main got there.
+After each private start, main's log must show it in that watcher's server, accepted, within 45 s;
+a failed join (12-06: "This experience has ended, or the server became unavailable") is started
+again, at most 3 tries, only while that watcher's night lasts.
 
 Links: from the hub (GET /api/link/W, the link the searchers are sent with); a file with one line
 per watcher, "<number> <private server link>", is used only when the hub does not answer (numbers
@@ -35,6 +38,7 @@ $ErrorActionPreference = 'Stop'
 $Hub = $Hub.TrimEnd('/')
 $Place = 1537690962
 $LogDir = Join-Path $env:LOCALAPPDATA 'Roblox\logs'
+$JoinS = 45; $MaxTries = 3  # a private join must be in by then; tries per night
 $Out = Join-Path $env:LOCALAPPDATA 'bss\main.jsonl'
 [void](New-Item -ItemType Directory -Force (Split-Path $Out))
 
@@ -95,9 +99,10 @@ function Get-RobloxExe($p) {
     (Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions\*\RobloxPlayerBeta.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).FullName
 }
 
+function Get-NewestLog { Get-ChildItem $LogDir -Filter '*Player*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1 }
 # The server main's newest Roblox log joined last ('' if none)
 function Get-Server {
-    $f = Get-ChildItem $LogDir -Filter '*Player*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    $f = Get-NewestLog
     if (-not $f) { return '' }
     # Roblox keeps its log open: read it shared
     $fs = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite')
@@ -105,18 +110,88 @@ function Get-Server {
     $m = [regex]::Matches($text, "! Joining game '([0-9a-fA-F-]+)'")
     if ($m.Count) { $m[$m.Count - 1].Groups[1].Value } else { '' }
 }
+# Main's game (a Roblox other than the start $stopped) is in watcher $w's server already (hub
+# answer $d): Revo's retry of the public start needs no second private start (12-06: one that went
+# nowhere left "followed" set, and Revo's next hop showed on the panel as a follow into a public server)
+function Test-InWatcher($d, [int]$w, [int]$stopped) {
+    $there = [string]$d.watchers."$w".server
+    try { $now = Get-Server } catch { $now = '' }
+    [bool]($there -and $now -eq $there -and @(Get-Games | Where-Object { $_.Id -ne $stopped }).Count)
+}
+
+# Where main's log is now: what it writes after this is the private join's
+function Get-LogMark { $f = Get-NewestLog; if ($f) { @{ File = $f.FullName; Offset = $f.Length } } else { @{ File = ''; Offset = 0 } } }
+# Main's log written since mark $m (all of a newer log: a new Roblox writes its own)
+function Get-NewLog($m) {
+    $f = Get-NewestLog
+    if (-not $f) { return '' }
+    $fs = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite')
+    try {
+        if ($f.FullName -eq $m.File) { [void]$fs.Seek([math]::Min([long]$m.Offset, $fs.Length), 'Begin') }
+        (New-Object IO.StreamReader($fs)).ReadToEnd()
+    } finally { $fs.Dispose() }
+}
+# Did main get into watcher server $server, from its log since the private start: 'ok' (joined it,
+# "Connection accepted"), 'failed' (a failed connect, a disconnect, or accepted in another server),
+# else 'waiting'. Every join that worked logs "Connection accepted from" after "! Joining game"
+# (Windows 5 of 5, Sober 618 of 622, 12-06); the failed ones "Failed to connect to server ... no
+# response" and "Session Transition FSM: Error Occurred". The game it left logs its disconnect
+# before the new join: only lines after the last join count then.
+function Get-JoinState([string]$seg, [string]$server) {
+    $i = $seg.LastIndexOf("! Joining game '")
+    if ($i -lt 0) { if ($seg -match 'Failed to connect to server|Session Transition FSM: Error Occurred') { return 'failed' }; return 'waiting' }
+    $tail = $seg.Substring($i)
+    if ($tail -match 'Failed to connect to server|Session Transition FSM: Error Occurred|Disconnection Notification|Connection lost') { return 'failed' }
+    if ($tail -match 'Connection accepted from') { if ($server -and $tail.StartsWith("! Joining game '$server'")) { return 'ok' }; return 'failed' }
+    'waiting'
+}
+# A private start for watcher $w: from now on main's join into it is watched (Step-Want)
+function Start-Private([int]$w, [string]$code, $p, [int]$tries = 1) {
+    $m = Get-LogMark
+    $script:priv = (Start-Process -FilePath (Get-RobloxExe $p) -ArgumentList (Get-PrivateUrl $code) -PassThru).Id
+    $script:want = @{ W = $w; Code = $code; Since = Get-Date; Tries = $tries; Checked = Get-Date; Mark = $m }
+    $script:seen[$script:priv] = $true
+    $script:followed = $true
+}
+# Every 3 s while a private join is watched: in -> done; failed (or not in after $JoinS) -> the
+# private server again, no sooner than 10 s after the last start, while the night lasts, $MaxTries
+function Step-Want {
+    $x = $script:want
+    if (-not $x -or ((Get-Date) - $x.Checked).TotalSeconds -lt 3) { return }
+    $x.Checked = Get-Date
+    $wd = (Get-Hub 3).watchers."$($x.W)"
+    $st = Get-JoinState (Get-NewLog $x.Mark) ([string]$wd.server)
+    $age = ((Get-Date) - $x.Since).TotalSeconds
+    if ($st -eq 'waiting' -and $age -ge $JoinS) { $st = 'failed' }
+    if ($st -eq 'ok') { $script:want = $null; return }
+    if ($st -ne 'failed' -or $age -lt 10) { return }
+    $rec = [ordered]@{ t = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); via = 'retry'; joined = ''; watcher = $x.W; action = '' }
+    if ($wd.state -ne 'night') { $rec.action = 'join failed, night over: not again'; $script:want = $null }
+    elseif ($x.Tries -ge $MaxTries) { $rec.action = "join failed $($x.Tries) times: gave up"; $script:want = $null }
+    else {
+        # counted before the start: a start that fails waits 10 s like a join that fails
+        $x.Tries++; $x.Since = Get-Date
+        Start-Private $x.W $x.Code $null $x.Tries
+        $rec.action = "join failed: started watcher private server again (try $($x.Tries) of $MaxTries)"
+    }
+    Write-Host "$(Get-Date -Format T) watcher $($x.W): $($rec.action)"
+    Write-Rec $rec
+}
 
 $d = Get-Hub 5
 Write-Host "hub ok ($(@($d.watchers.PSObject.Properties).Count) watchers reporting)"
 $seen = @{}; foreach ($p in Get-Games) { $seen[$p.Id] = $true }  # running before: not acted on
 $priv = 0  # the Roblox this script started for a private server
 $followed = $false  # a redirect was followed: the next server main joins goes to the hub
+$want = $null  # the private join being watched (Start-Private, Step-Want)
 $last = Get-Server
 Write-Host "main is in $(if ($last) { $last.Substring(0, 8) } else { 'no game' }); waiting for a Vicious redirect"
 
 # One error must not end the script (main would follow nothing until someone notices)
 while ($true) { try {
     Start-Sleep -Milliseconds 300
+    # 0. the private join started last: in, or started again
+    try { Step-Want } catch { }  # hub not answering: next round
     # 1. a Roblox just started by Revo for a redirected public server: stop it before it connects
     try { $games = Get-Games } catch { $games = @() }
     foreach ($g in $games) {
@@ -127,7 +202,7 @@ while ($true) { try {
         if (-not $p) { continue }
         $job = [regex]::Match([string]$p.CommandLine, 'gameInstanceId=([0-9a-fA-F-]{36})').Groups[1].Value
         if (-not $job) { continue }
-        try { $r = Find-Redirect (Get-Hub 2) $job } catch { Write-Host "hub unreachable: $_"; continue }
+        try { $hd = Get-Hub 2; $r = Find-Redirect $hd $job } catch { Write-Host "hub unreachable: $_"; continue }
         if (-not $r) { continue }
         $w = [int]$r.watcher
         $rec = [ordered]@{ t = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); via = 'launch'; joined = $job; watcher = $w; action = '' }
@@ -140,13 +215,12 @@ while ($true) { try {
             Start-Sleep -Milliseconds 500
             # a Roblox started earlier for this private server may still be up (Revo starting the
             # public one again): keep it; otherwise start one
-            if ($priv -and (Get-Process -Id $priv -ErrorAction SilentlyContinue)) { $rec.action = 'stopped (private one already running)' }
+            if (Test-InWatcher $hd $w $id) { $rec.action = "stopped (main is in watcher ${w}'s server already)" }
+            elseif ($priv -and (Get-Process -Id $priv -ErrorAction SilentlyContinue)) { $rec.action = 'stopped (private one already running)' }
             else {
-                $priv = (Start-Process -FilePath (Get-RobloxExe $p) -ArgumentList (Get-PrivateUrl $code) -PassThru).Id
-                $seen[$priv] = $true
+                Start-Private $w $code $p
                 $rec.action = 'stopped, started watcher private server'
             }
-            $followed = $true
             Write-Host "$(Get-Date -Format T) main was starting for $($job.Substring(0, 8)) (searcher alt $($r.searcher) was sent from there to watcher $w): $($rec.action)"
         }
         Write-Rec $rec
@@ -169,8 +243,7 @@ while ($true) { try {
         $rec.watcher = $w
         $code = Get-Code $w
         if ($code) {
-            Start-Process (Get-PrivateUrl $code)
-            $followed = $true
+            Start-Private $w $code $null
             $rec.action = 'opened watcher private server (after the join)'
             Write-Host "$(Get-Date -Format T) main joined $($s.Substring(0, 8)) (not caught at the start), searcher alt $($r.searcher) was sent from there to watcher ${w}: opening watcher ${w}'s private server"
         } else {

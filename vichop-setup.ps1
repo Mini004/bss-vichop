@@ -21,7 +21,12 @@ In a watcher session:
      name as Account Manager lists it (vichop-ram.txt, "N account"), then restarts the watcher
      script, which starts a watcher's account again on its private server when its game is gone.
      Do it once before adding watchers: A then asks each new watcher's account name itself.
-  C  copy the lines for main ("N link") to the clipboard.
+  X  remove a watcher: lists this session's watchers (account, when its game started), asks the
+     number, closes that watcher's Roblox window (the one the watcher script holds for it, from
+     watch-pids.txt), drops its lines here and its number on the hub, and restarts the watcher
+     script with the others (before its 20-s auto-rejoin could start the account again).
+  C  copy the lines for main ("N link") to the clipboard. Not needed any more: main gets each
+     watcher's link from the hub; main's file is only used when the hub does not answer.
 In main's session:
   P  put the lines from the clipboard into main's links file (%LOCALAPPDATA%\bss\vichop-links.txt:
      same number replaced, other lines kept), then restart main's script.
@@ -82,11 +87,15 @@ function Send-Hub([string]$path, [string]$link) {
         -Body (@{ link = $link } | ConvertTo-Json -Compress) -TimeoutSec 15
 }
 
-# Stops this session's copy of a script (its command line has no links) and starts it again
-function Restart-Script([string]$file, [string[]]$a) {
+# Stops this session's copy of a script (its command line has no links)
+function Stop-Script([string]$file) {
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
         Where-Object { $_.SessionId -eq $Session -and $_.ProcessId -ne $PID -and [string]$_.CommandLine -match [regex]::Escape($file) } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function Restart-Script([string]$file, [string[]]$a) {
+    Stop-Script $file
     Start-Process powershell -ArgumentList (@('-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $PSScriptRoot $file)`"") + $a)
     Write-Host "$file started in its own window."
 }
@@ -208,6 +217,46 @@ function Copy-ForMain {
     Write-Host "Copied the lines for watchers $($ks -join ', '). In main's session run vichop-setup and choose P."
 }
 
+# Drops watcher N's line from a "N ..." file, every other line kept
+function Remove-Line([string]$path, [string]$n) {
+    if (Test-Path $path) { Set-Content -Path $path -Encoding ascii -Value @(Get-Content $path | Where-Object { $_ -notmatch "^\s*$n(\s|$)" }) }
+}
+
+# Removes one watcher of this session: its game window, its lines here, its number on the hub
+function Remove-Watcher {
+    $m = Read-Lines $Mine
+    if (-not $m.Count) { Write-Host 'No watchers here.'; return }
+    $acc = @{}
+    foreach ($l in @(Get-Content (Join-Path $Dir 'vichop-ram.txt') -ErrorAction SilentlyContinue)) {
+        if ($l -match '^\s*(\d{1,2})\s+(\S+)\s*$') { $acc[$Matches[1]] = $Matches[2] }
+    }
+    # the window the watcher script holds for each number ("N pid start-ticks"; same start time: same process)
+    $win = @{}
+    foreach ($l in @(Get-Content (Join-Path $Dir 'watch-pids.txt') -ErrorAction SilentlyContinue)) {
+        if ($l -notmatch '^(\d+) (\d+) (\d*)$') { continue }
+        $k = $Matches[1]; $id = [int]$Matches[2]; $t = $Matches[3]
+        $p = Get-Games | Where-Object { $_.Id -eq $id } | Select-Object -First 1
+        if ($p -and (-not $t -or [string]$p.StartTime.Ticks -eq $t)) { $win[$k] = $p }
+    }
+    foreach ($k in $m.Keys) {
+        Write-Host ("  watcher {0}: {1}, {2}" -f $k, $(if ($acc[$k]) { "account $($acc[$k])" } else { 'no Account Manager account' }),
+            $(if ($win[$k]) { "its game started $($win[$k].StartTime.ToString('HH:mm:ss'))" } else { 'no window known' }))
+    }
+    $n = (Read-Host 'Number of the watcher to remove (Enter: none)').Trim()
+    if (-not $n) { return }
+    if (-not $m.Contains($n)) { Write-Host "Watcher $n is not one of this session's."; return }
+    if ((Read-Host "Remove watcher ${n}: close its Roblox window and take it off the hub? (y/n)") -ne 'y') { return }
+    # the window first, then the watcher script at once: the running one starts the account again 20 s after its window is gone
+    if ($win[$n]) { Stop-Process -Id $win[$n].Id -Force -ErrorAction SilentlyContinue; Write-Host "Watcher ${n}'s Roblox window closed." }
+    else { Write-Host "No window known for watcher $n (the watcher script never held one): close its Roblox window yourself." }
+    Remove-Line $Mine $n
+    Remove-Line (Join-Path $Dir 'vichop-ram.txt') $n
+    if ((Read-Lines $Mine).Count) { Start-Watchers }
+    else { Stop-Script 'vichop-watcher.ps1'; Write-Host 'No watchers left here: the watcher script is stopped.' }
+    try { [void](Send-Hub "/api/vichop/outside/$n" ''); Write-Host "The hub dropped watcher $n." }
+    catch { Write-Host "hub: $($_.Exception.Message) $($_.ErrorDetails.Message) (dashboard: watcher $n's Link button, leave it empty)" }
+}
+
 function Paste-ToMain {
     $new = [ordered]@{}
     foreach ($l in @(Get-Clipboard)) { Add-Line $new $l }
@@ -234,18 +283,19 @@ while ($true) {
     $m = Read-Lines $Mine
     Write-Host ''
     Write-Host ("Watchers in this session: {0}   Roblox windows open: {1}" -f $(if ($m.Count) { $m.Keys -join ', ' } else { 'none' }), (Get-Games).Count)
-    Write-Host 'A add a watcher   J join all again   S restart the watcher script   R auto-rejoin (Account Manager)   C copy lines for main'
-    Write-Host "P (in main's session) put the copied lines into main's links   Q quit"
+    Write-Host 'A add a watcher   X remove a watcher   J join all again   S restart the watcher script   R auto-rejoin (Account Manager)'
+    Write-Host "C copy lines for main   P (in main's session) put the copied lines into main's links (both not needed: main asks the hub)   Q quit"
     $c = Read-Host 'Choose'
     if ($null -eq $c) { break }  # end of input
     switch ($c.Trim().ToUpper()) {
         'A' { Add-Watcher }
+        'X' { Remove-Watcher }
         'J' { Join-All }
         'S' { Start-Watchers }
         'R' { Set-Ram }
         'C' { Copy-ForMain }
         'P' { Paste-ToMain }
         'Q' { exit }
-        default { Write-Host 'A, J, S, R, C, P or Q' }
+        default { Write-Host 'A, X, J, S, R, C, P or Q' }
     }
 }
