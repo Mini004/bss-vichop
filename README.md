@@ -7,7 +7,8 @@ new PC has not been done yet. Expect to fix things yourself.
 
 **Not a cheat.** Nothing here reads or changes Roblox's memory or files. The scripts only look at
 the screen and send normal mouse input, like Natro or Revo. Not affiliated with Roblox or
-Revolution Macro. Revo is not included: it needs its own licence.
+Revolution Macro. Revo is not included: download it yourself. The free version is enough, and the
+Vic Hop relay between main and the searchers works without logging in to Revo.
 
 ## How it works
 
@@ -57,7 +58,7 @@ what happened.
 | RAM: tested with 32 GB | Every watcher, searcher and main is its own Roblox. |
 | Alt accounts | 1 per watcher, 1 per searcher. Main is your own account. |
 | 1 Bee Swarm private server per watcher | The watcher sits in it. |
-| Revolution Macro licence | Revo plays main and the searchers (Vic Hop roles Main and Searcher). |
+| Revolution Macro (free, no login needed) | Revo plays main and the searchers (Vic Hop roles Main and Searcher). |
 | A multi-instance tool | More than 1 Roblox window in one Windows user (the watchers' user). |
 
 **How many watchers?** Start with 4. More watchers check more servers, so you catch more nights,
