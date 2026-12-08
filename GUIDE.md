@@ -43,45 +43,16 @@ Check these off:
 - [ ] One Bee Swarm private server per watcher.
 - [ ] Revo ready to install separately in RDP1, RDP3 and RDP4. The kit doesn't download it. The Vic Hop relay works with free Revo without logging in to Revo.
 - [ ] Nothing extra for several Roblox windows: Account Manager's **Multi Roblox** setting does that (step 8).
-- [ ] A way to keep four RDP sessions active at once; read the caveat in step 2.
+- [ ] An RDP wrapper, to keep four RDP sessions active at once; read the caveat in step 2.
 
 **You should see:** a tick beside each item before you continue.
 
 If it doesn't look like that, see [Known problems](README.md#known-problems).
 
-## 2. Make the Windows users
+## 2. RDP wrapper and the files
 
-1. You need an RDP wrapper, on Home and on Pro. Windows lets only one user be active at a time: connecting a second RDP user would disconnect the first, and Home has no Remote Desktop host at all. An RDP wrapper adds both, so all four users can run at once. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
-2. On Pro, also turn Remote Desktop on: **Settings > System > Remote Desktop > On**. On Home this switch doesn't exist; the wrapper does it.
-3. Open Start, type `PowerShell`, right-click it and choose **Run as administrator**.
-4. Paste this and press Enter. It asks you to choose a password for each new Windows user. RDP needs one. Keep those passwords yourself.
-
-```powershell
-foreach ($u in 'macro1','macro2','macro3','macro4') { net user $u * /add; net localgroup "Remote Desktop Users" $u /add }
-```
-
-**You should see:** the commands finish for all four users without an error. The next step checks that each can sign in.
-
-If it doesn't look like that, see [Known problems](README.md#known-problems).
-
-## 3. Open all four RDP windows
-
-1. On your normal desktop, press Win+R, type `mstsc` and press Enter.
-2. Click **Show Options**.
-3. Set **Computer** to `127.0.0.2`. Use this address, not `127.0.0.1` or `localhost`.
-4. Set **User name** to `macro1`.
-5. On **Display**, choose a window rather than full screen, for example 1366x768.
-6. On **General**, use **Save As** to save `macro1.rdp` on your desktop.
-7. Repeat for `macro2`, `macro3` and `macro4`, saving one file per user.
-8. Open all four files and sign in to each Windows user. First sign-in can take a minute. Do this before starting games.
-
-**You should see:** four RDP windows, each with its own desktop. Keep them open and not minimised.
-
-If it doesn't look like that, see [Known problems](README.md#known-problems).
-
-## 4. Get the files
-
-In any user, open Start, type `PowerShell` and open it normally. You don't need admin for the role installers. Paste this block and press Enter:
+1. Install an RDP wrapper, on Home and on Pro. Windows lets only one user be active at a time: connecting a second RDP user would disconnect the first, and Home has no Remote Desktop host at all. An RDP wrapper adds both, so all four users can run at once. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
+2. In your normal Windows user, open Start, type `PowerShell` and open it normally. Paste this block and press Enter:
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
@@ -94,7 +65,45 @@ Copy-Item "$env:TEMP\bss-vichop\bss-vichop-main\*" C:\Users\Public\bss -Force
 
 Open File Explorer and paste `C:\Users\Public\bss` into its address bar. All four users use this same folder. Leave the files together there.
 
-**You should see:** files including `vichop-install.ps1`, `vichop-hub.ps1`, `vichop-hub.html`, `vichop-setup.ps1`, `vichop-watcher.ps1` and `vichop-standin.cs`.
+**You should see:** files including `vichop-rdp.ps1`, `vichop-install.ps1`, `vichop-hub.ps1`, `vichop-hub.html`, `vichop-setup.ps1`, `vichop-watcher.ps1` and `vichop-standin.cs`.
+
+If it doesn't look like that, see [Known problems](README.md#known-problems).
+
+## 3. Make the users and RDP shortcuts (one command)
+
+1. Open Start, type `PowerShell`, right-click it and choose **Run as administrator**.
+2. Paste this and press Enter:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\Users\Public\bss\vichop-rdp.ps1
+```
+
+3. It asks for one password for the new users `macro1` to `macro4`, twice. RDP needs one. Keep it yourself.
+4. Restart the PC.
+
+What it does, so you don't have to click through Windows settings:
+
+| Setting | Why |
+|---|---|
+| Users `macro1`-`macro4`, in **Remote Desktop Users**, password never expires | A password-change prompt would stop that session. |
+| Remote Desktop on, one session per user, no session limit | Four sessions at once (with the wrapper). |
+| RDP over TCP only | Fixes low FPS and lag on local RDP. |
+| Minimised RDP windows keep drawing | The scripts and Revo read the screen. |
+| `macro1.rdp` ... `macro4.rdp` on your desktop | Fast settings: 127.0.0.2, no wallpaper, themes or animations, LAN speed, auto-reconnect. Window 1366x768. |
+
+Other window size: add `-Width 1920 -Height 1080`. Other user names: add `-Users name1,name2,name3,name4`.
+
+**You should see:** `made macro1` ... `made macro4`, `RDP settings applied.` and four `.rdp` files on your desktop.
+
+If it doesn't look like that, see [Known problems](README.md#known-problems).
+
+## 4. Open all four RDP windows
+
+1. Double-click `macro1.rdp` on your desktop. If Windows asks about the publisher, tick **Don't ask me again** and click **Connect**.
+2. Type the password from step 3, tick **Remember me**, and sign in. The first sign-in can take a minute.
+3. Do the same for `macro2.rdp`, `macro3.rdp` and `macro4.rdp`. Do this before starting games.
+
+**You should see:** four RDP windows, each with its own desktop. Keep them open.
 
 If it doesn't look like that, see [Known problems](README.md#known-problems).
 
@@ -257,7 +266,7 @@ If it doesn't look like that, see [Known problems](README.md#known-problems).
 
 ## 14. Rules while it runs
 
-- Keep all four RDP windows open and not minimised. Revo and the watchers need a screen that is still drawing.
+- Keep all four RDP windows open. Step 3 makes minimised RDP windows keep drawing, but this kit has not been tested minimised: if in doubt, leave them up.
 - Never **Sign out** of a macro user while it runs. That stops its programs.
 - Leave hub/main consoles and Account Manager running.
 - Leave watcher cameras fully out and straight down. Don't play in those windows.
