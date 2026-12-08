@@ -63,9 +63,9 @@ New-Item -ItemType Directory -Force C:\Users\Public\bss | Out-Null
 Copy-Item "$env:TEMP\bss-vichop\bss-vichop-main\*" C:\Users\Public\bss -Force
 ```
 
-Open File Explorer and paste `C:\Users\Public\bss` into its address bar. All four users use this same folder. Leave the files together there.
+All four users use this folder, `C:\Users\Public\bss`. Don't move or rename the files: every later command runs them from there.
 
-**You should see:** files including `vichop-rdp.ps1`, `vichop-install.ps1`, `vichop-hub.ps1`, `vichop-hub.html`, `vichop-setup.ps1`, `vichop-watcher.ps1` and `vichop-standin.cs`.
+Optional check: open File Explorer and paste `C:\Users\Public\bss` into its address bar. You should see files including `vichop-rdp.ps1`, `vichop-install.ps1`, `vichop-hub.ps1`, `vichop-hub.html`, `vichop-setup.ps1`, `vichop-watcher.ps1` and `vichop-standin.cs`.
 
 If it doesn't look like that, see [Known problems](README.md#known-problems).
 
