@@ -134,9 +134,9 @@ Roblox's own logs are under `%LOCALAPPDATA%\Roblox\logs`. The kit reads them. DP
 
 ## Requirements and layout
 
-Windows 10/11 **Pro**, simultaneous RDP sessions, plenty of RAM (32 GB tested), your main plus one alt per watcher and per searcher, one private server per watcher, Revo, Roblox Account Manager and a multi-instance tool for the watchers. Start with about four watchers. Seven in one Windows user crashed in use; the cause is unknown.
+Windows 10/11 (Home or Pro), simultaneous RDP sessions through an RDP wrapper, plenty of RAM (32 GB tested), your main plus one alt per watcher and per searcher, one private server per watcher, Revo, Roblox Account Manager and a multi-instance tool for the watchers. Start with about four watchers. Seven in one Windows user crashed in use; the cause is unknown.
 
-Windows Pro normally allows only one active session. This setup was tested with an RDP wrapper. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice. Windows Home cannot accept RDP connections.
+Windows normally allows only one active session, and Home has no Remote Desktop host. An RDP wrapper adds both, so Home works as well as Pro. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
 
 | Windows user | Runs |
 |---|---|
@@ -163,7 +163,7 @@ Use the [guide](GUIDE.md) for user creation, RDP connections, downloads and star
 | Screen checks/input stop after minimising RDP, or all work stops after signing out. | **Open operational limit.** These roles need live interactive desktops; signing out ends that user's programs. | Keep all RDP windows open and not minimised. Do not sign out. |
 | Seven watchers in one user crash. | **Open; cause unknown.** Every account adds a Roblox client and resource use. This is an observation, not a measured hard limit. | Start with about four and leave RAM headroom. |
 | A second watcher closes the first. | **Setup limit.** Multiple Roblox windows in one user need a multi-instance tool. | Start your tool before watcher games. It is not included. |
-| RDP disconnects the other user, or Home cannot host it. | **Setup limit.** Pro normally has one active session; Home cannot accept RDP. | Use the requirements above and the guide's RDP caveat. |
+| RDP disconnects the other user, or Home cannot host it. | **Setup limit.** Windows has one active session without a wrapper; Home has no RDP host without one. | Use the requirements above and the guide's RDP caveat. |
 | Rejoin says `Invalid Account`, `Invalid Password`, or cannot connect. | **Setup limit.** Account name must match Account Manager's Username exactly, capitals included; login may have expired, web password may be wrong/short, or web server/launch permission is off. | Use the existing Account Manager settings in the guide, a 6+ character web password, and `R` to correct mappings/password. Keep Account Manager running. |
 | Add rejects a `share?code=` link. | **Input limit.** Setup accepts the Bee Swarm game link with `privateServerLinkCode=`, not the share form. | Open the share link in a browser once and copy the address it turns into. |
 | Searcher `landed in a server no watcher reports`. | **Open configuration problem; cause may be a wrong link.** Reported server does not match the intended watcher. | Use that row's `Link` button to set the right link. If it names another watcher instead, the saved window-to-number mapping is wrong: close those watcher games and press `S`, so Account Manager starts each one again for its own number (changing the start order does not fix saved mappings). |
