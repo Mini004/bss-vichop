@@ -159,7 +159,7 @@ there). Settings: Developer: Enable Web Server; Web Server: Allow LaunchAccount 
 letters/numbers. Close and open Account Manager again.
 Then in "Vic Hop watchers" (desktop, opening now): R, type that password.
 Per watcher: A, paste its private server link, type its account name as Account Manager lists it.
-Several watcher windows in one user need your multi-instance tool running.
+Several watcher windows in one user: turn on Multi Roblox in Account Manager's Settings.
 "@
     }
     'searcher' {

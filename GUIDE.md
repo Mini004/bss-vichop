@@ -28,7 +28,7 @@ One PC, four Windows users, four Remote Desktop (RDP) windows. The example user 
 | User | What runs there | What you see |
 |---|---|---|
 | RDP1 (`macro1`) | Hub + main, with Revo role Main | Hub page, hub/main PowerShell consoles, main's Roblox and Revo. |
-| RDP2 (`macro2`) | All watchers + Roblox Account Manager + your multi-instance tool | Several Roblox windows and the Vic Hop watchers menu. |
+| RDP2 (`macro2`) | All watchers + Roblox Account Manager (Multi Roblox on) | Several Roblox windows and the Vic Hop watchers menu. |
 | RDP3 (`macro3`) | Searcher 101, with Revo role Searcher | One searcher's Roblox and Revo. |
 | RDP4 (`macro4`) | Searcher 102, with Revo role Searcher | The other searcher's Roblox and Revo. |
 
@@ -42,7 +42,7 @@ Check these off:
 - [ ] Your main, one alt per watcher, and two separate searcher alts.
 - [ ] One Bee Swarm private server per watcher.
 - [ ] Revo ready to install separately in RDP1, RDP3 and RDP4. The kit doesn't download it. The Vic Hop relay works with free Revo without logging in to Revo.
-- [ ] A multi-instance tool for the watcher user. The kit doesn't include one.
+- [ ] Nothing extra for several Roblox windows: Account Manager's **Multi Roblox** setting does that (step 8).
 - [ ] A way to keep four RDP sessions active at once; read the caveat in step 2.
 
 **You should see:** a tick beside each item before you continue.
@@ -151,9 +151,9 @@ If it doesn't look like that, see [Known problems](README.md#known-problems).
 3. Close Account Manager and open it again. Keep it running.
 4. In **Vic Hop watchers**, type `R` and press Enter.
 5. At `Account Manager's web server password`, type the same web password and press Enter. The typing is hidden. This is the web password you just chose, not a Roblox password.
-6. Start your multi-instance tool before adding watchers.
+6. In Account Manager's **Settings**, turn on **Multi Roblox**. It lets several Roblox windows run in this user; without it, starting a second watcher closes the first.
 
-**You should see:** `Auto-rejoin for watcher(s): none.` and `No watchers here yet: A adds one.` This is normal before you add the first watcher. Account Manager and your multi-instance tool stay open.
+**You should see:** `Auto-rejoin for watcher(s): none.` and `No watchers here yet: A adds one.` This is normal before you add the first watcher. Account Manager stays open with Multi Roblox on.
 
 If it doesn't look like that, see [Known problems](README.md#known-problems).
 
@@ -226,7 +226,7 @@ If it doesn't look like that, see [Known problems](README.md#known-problems).
 
 1. Open all four `.rdp` files first, before games start. Leave every RDP window open and not minimised.
 2. RDP1: **Vic Hop hub** and **Vic Hop main** start at login. Keep both consoles open. Check that the main console says `hub ok` and `waiting for a Vicious redirect`. If not, open http://localhost:8090, and once the page loads, close **Vic Hop main** and open it again from its desktop shortcut. Then start Revo.
-3. RDP2: start Account Manager and your multi-instance tool.
+3. RDP2: start Account Manager (Multi Roblox stays on from step 8).
 4. RDP2: open **Vic Hop watchers** on the desktop, type `S` and press Enter. With `R` already set up, missing games return through Account Manager one at a time.
 5. RDP3 and RDP4: start Revo.
 6. Check the hub as in step 12.
@@ -239,7 +239,7 @@ If it doesn't look like that, see [Known problems](README.md#known-problems).
 
 - Keep all four RDP windows open and not minimised. Revo and the watchers need a screen that is still drawing.
 - Never **Sign out** of a macro user while it runs. That stops its programs.
-- Leave hub/main consoles, Account Manager and the multi-instance tool running.
+- Leave hub/main consoles and Account Manager running.
 - Leave watcher cameras fully out and straight down. Don't play in those windows.
 - Keep private links and Account Manager details private. Main normally gets links from the hub; you don't need setup's `C` and `P`.
 - To remove a watcher, use `X` in **Vic Hop watchers**, enter its number, then answer `y` to the confirmation. This removes its local auto-rejoin entry as well as its hub entry.

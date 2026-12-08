@@ -33,8 +33,8 @@ In main's session:
 
 This session's watchers: %LOCALAPPDATA%\bss\vichop-watchers.txt, "N link" per line, main's format.
 Links stay in these files, the clipboard and the hub; they are never printed. Roblox's own
-single-window rule still applies: several windows in one session need the user's multi-instance
-tool running.
+single-window rule still applies: several windows in one session need Account Manager's Multi Roblox
+turned on.
 #>
 param([string]$Hub = 'http://localhost:8090')
 $ErrorActionPreference = 'Stop'
@@ -120,7 +120,7 @@ function Join-Watcher([string]$n, [string]$link) {
         $now = @(Get-Games | ForEach-Object { $_.Id })
         if (@($now | Where-Object { $before -notcontains $_ }).Count) {
             $gone = @($before | Where-Object { $now -notcontains $_ }).Count
-            if ($gone) { Write-Host "  $gone earlier Roblox window(s) closed: is your multi-instance tool running?" }
+            if ($gone) { Write-Host "  $gone earlier Roblox window(s) closed: is Multi Roblox on in Account Manager's Settings?" }
             Write-Host "Watcher ${n}: Roblox started."
             return $true
         }
