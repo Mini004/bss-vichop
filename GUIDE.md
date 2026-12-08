@@ -144,14 +144,34 @@ Let it finish. It installs Roblox if missing. It starts this user's Account Mana
 
 If it doesn't look like that, see [Known problems](README.md#known-problems).
 
-## 8. RDP2: turn on Account Manager's web server
+## 8. RDP2: Account Manager settings (Multi Roblox and web server)
 
-1. In Account Manager: **Settings > Developer > Enable Web Server**.
-2. Then **Web Server > Allow LaunchAccount** and a **password** of 6+ letters/numbers. Keep the default port, 7963.
-3. Close Account Manager and open it again. Keep it running.
-4. In **Vic Hop watchers**, type `R` and press Enter.
-5. At `Account Manager's web server password`, type the same web password and press Enter. The typing is hidden. This is the web password you just chose, not a Roblox password.
-6. In Account Manager's **Settings**, turn on **Multi Roblox**. It lets several Roblox windows run in this user; without it, starting a second watcher closes the first.
+1. Close every Roblox window in this Windows user.
+2. In Account Manager, click the **gear** icon at the top right. That opens **Settings**.
+
+   ![Account Manager: the gear icon at the top right opens Settings](images/ram-main.png)
+
+3. **General** tab: tick **Multi Roblox**. It lets several Roblox windows run in this user; without it, starting a second watcher closes the first.
+
+   ![Settings, General tab, Multi Roblox ticked](images/ram-multi-roblox.png)
+
+   If a box says `Roblox is currently running, multi roblox will not work if roblox is open.`, click **OK**, close the Roblox window(s) and tick it again.
+
+   ![Warning: Roblox is currently running](images/ram-roblox-running.png)
+
+4. **Developer** tab:
+   - Tick **Enable Web Server**. Keep **Port** at `7963`. A box says Account Manager must be restarted: click **OK** (you restart it in step 5).
+   - Tick **Allow LaunchAccount Method**.
+   - **Webserver Password**: type a password of 6 or more letters/numbers. Keep it to yourself.
+   - Leave everything else off, especially **Allow External Connections** and **Allow GetCookie Method**.
+
+   ![Settings, Developer tab: Enable Web Server and Allow LaunchAccount Method ticked, a Webserver Password typed](images/ram-developer.png)
+
+   ![Account Manager must be restarted to enable this setting](images/ram-restart.png)
+
+5. Close Settings, close Account Manager and open it again (desktop shortcut **Roblox Account Manager**). Keep it running.
+6. In **Vic Hop watchers**, type `R` and press Enter.
+7. At `Account Manager's web server password`, type the same Webserver Password and press Enter. The typing is hidden. This is the password from step 4, not a Roblox password.
 
 **You should see:** `Auto-rejoin for watcher(s): none.` and `No watchers here yet: A adds one.` This is normal before you add the first watcher. Account Manager stays open with Multi Roblox on.
 
