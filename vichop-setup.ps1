@@ -191,7 +191,7 @@ function Join-All {
 # Account Manager's web password (typed hidden, saved DPAPI-encrypted) and each watcher's account
 function Set-Ram {
     $m = Read-Lines $Mine
-    Write-Host 'Account Manager, in this session: Settings: Developer: Enable Web Server; Web Server: Allow LaunchAccount and a password (6+ letters/numbers); restart it.'
+    Write-Host 'Account Manager, in this session: Settings (gear icon): Developer: Enable Web Server, Allow LaunchAccount Method and a Webserver Password (6+ letters/numbers); restart it.'
     $pw = Join-Path $Dir 'ram-password.txt'
     if (-not (Test-Path $pw) -or (Read-Host 'Change the saved Account Manager password? (y/n)') -eq 'y') {
         $s = Read-Host "Account Manager's web server password" -AsSecureString

@@ -155,7 +155,7 @@ Its page: $Hub/  In the other users, paste:
         Start-Process $Ps -ArgumentList $line -WorkingDirectory $Here
         Write-Host @"
 Once, in Roblox Account Manager: Add Account for each watcher account (you log in; the logins stay
-there). Settings: Developer: Enable Web Server; Web Server: Allow LaunchAccount and a password of 6+
+there). Settings (gear icon): Developer: Enable Web Server, Allow LaunchAccount Method and a Webserver Password of 6+
 letters/numbers. Close and open Account Manager again.
 Then in "Vic Hop watchers" (desktop, opening now): R, type that password.
 Per watcher: A, paste its private server link, type its account name as Account Manager lists it.
