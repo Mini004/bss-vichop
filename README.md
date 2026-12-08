@@ -208,6 +208,7 @@ powershell -ExecutionPolicy Bypass -File C:\Users\Public\bss\vichop-install.ps1 
 |---|---|
 | `README.md` | Technical behavior, limits and known problems. |
 | `GUIDE.md` | Beginner setup and daily startup. |
+| `vichop-rdp.ps1` | Once per PC, as admin: macro users (password never expires, Remote Desktop Users), RDP on with one session per user and no session limit, TCP-only RDP, minimised RDP windows keep drawing, fast `.rdp` shortcuts for 127.0.0.2. |
 | `vichop-install.ps1` | Per-user installer for hub, main, watcher, searcher and Roblox-only roles. |
 | `vichop-hub.ps1` | Local HTTP coordinator, links, queue, events and counts. |
 | `vichop-hub.html` | Hub page, status rows, Link and Copy link. |
