@@ -15,7 +15,7 @@
 3. When it's night, a searcher (Revo) joins that server and looks for Vic.
 4. If it finds Vic, your main gets sent there.
 
-**What do I need?** Alt accounts (one per watcher plus one per searcher), one private server per watcher, Revo (free version is enough), Windows Pro (Home can't accept RDP), and lots of RAM: each alt runs its own Roblox window.
+**What do I need?** Alt accounts (one per watcher plus one per searcher), one private server per watcher, Revo (free version is enough), Windows 10 or 11 (Home or Pro, with an RDP wrapper, see step 2), and lots of RAM: each alt runs its own Roblox window.
 
 **Why RDP?** Each RDP is like its own separate screen, so main, watchers and searchers don't fight over your mouse.
 
@@ -36,7 +36,7 @@ One PC, four Windows users, four Remote Desktop (RDP) windows. The example user 
 
 Check these off:
 
-- [ ] A Windows 10/11 Pro PC. This guide is Windows only.
+- [ ] A Windows 10/11 PC, Home or Pro. This guide is Windows only.
 - [ ] Admin access for creating Windows users and enabling RDP.
 - [ ] Enough RAM. 32 GB was tested; start with about four watchers.
 - [ ] Your main, one alt per watcher, and two separate searcher alts.
@@ -51,8 +51,8 @@ If it doesn't look like that, see [Known problems](README.md#known-problems).
 
 ## 2. Make the Windows users
 
-1. Turn Remote Desktop on: **Settings > System > Remote Desktop > On**.
-2. Windows Pro lets only one user be active at a time. Connecting a second RDP user would disconnect the first. To run all four at once you need an RDP wrapper. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
+1. You need an RDP wrapper, on Home and on Pro. Windows lets only one user be active at a time: connecting a second RDP user would disconnect the first, and Home has no Remote Desktop host at all. An RDP wrapper adds both, so all four users can run at once. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
+2. On Pro, also turn Remote Desktop on: **Settings > System > Remote Desktop > On**. On Home this switch doesn't exist; the wrapper does it.
 3. Open Start, type `PowerShell`, right-click it and choose **Run as administrator**.
 4. Paste this and press Enter. It asks you to choose a password for each new Windows user. RDP needs one. Keep those passwords yourself.
 
