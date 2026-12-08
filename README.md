@@ -84,7 +84,7 @@ If the start escapes interception, the log fallback opens the private link after
 | `searcher -Searcher 101` | Roblox if missing; compiles and installs the stand-in for that number. No persistent PowerShell agent or Startup guard. |
 | `roblox` | Runs Roblox's installer again, repairs missing link targets, then reinstalls the stand-in if `standin.txt` exists. |
 
-Roblox comes from its own download endpoint. Account Manager comes from its GitHub 3.7.2 release. Revo and a multi-instance tool must be installed separately. Hub and main start at this user's login; watchers and Revo need the daily startup steps in the guide. Shortcut names above are not custom console window titles set by these scripts.
+Roblox comes from its own download endpoint. Account Manager comes from its GitHub 3.7.2 release. Revo must be installed separately. Several watcher windows in one user use Account Manager's **Multi Roblox** setting. Hub and main start at this user's login; watchers and Revo need the daily startup steps in the guide. Shortcut names above are not custom console window titles set by these scripts.
 
 ### HTTP endpoints
 
@@ -134,14 +134,14 @@ Roblox's own logs are under `%LOCALAPPDATA%\Roblox\logs`. The kit reads them. DP
 
 ## Requirements and layout
 
-Windows 10/11 (Home or Pro), simultaneous RDP sessions through an RDP wrapper, plenty of RAM (32 GB tested), your main plus one alt per watcher and per searcher, one private server per watcher, Revo, Roblox Account Manager and a multi-instance tool for the watchers. Start with about four watchers. Seven in one Windows user crashed in use; the cause is unknown.
+Windows 10/11 (Home or Pro), simultaneous RDP sessions through an RDP wrapper, plenty of RAM (32 GB tested), your main plus one alt per watcher and per searcher, one private server per watcher, Revo, Roblox Account Manager with **Multi Roblox** on for the watchers. Start with about four watchers. Seven in one Windows user crashed in use; the cause is unknown.
 
 Windows normally allows only one active session, and Home has no Remote Desktop host. An RDP wrapper adds both, so Home works as well as Pro. This setup was tested with one. We don't ship or link one: pick one you trust. It changes a Windows system service, and it may go against Windows' licence terms. Your choice.
 
 | Windows user | Runs |
 |---|---|
 | RDP1 (`macro1`) | Hub + main, Revo Vic Hop role Main. |
-| RDP2 (`macro2`) | All watchers, Account Manager, multi-instance tool. |
+| RDP2 (`macro2`) | All watchers, Account Manager (Multi Roblox on). |
 | RDP3 (`macro3`) | Searcher 101, Revo Vic Hop role Searcher. |
 | RDP4 (`macro4`) | Searcher 102, Revo Vic Hop role Searcher. |
 
@@ -158,11 +158,11 @@ Use the [guide](GUIDE.md) for user creation, RDP connections, downloads and star
 | Watcher says Night during the day; one long `Searched` night stops new nights. | **Open.** Camera can return to the default view. Grass points then hit dark pad/hive pixels. The shipped camera setup runs once per server. | `S` in Vic Hop watchers; after the server is seen, camera setup waits 20 s. Leave its view fully out and straight down. Periodic camera re-aim is not shipped. |
 | All watchers go quiet after a log read; console has `Add-Content` / file in use. | **Open.** A long external read locked `watch.jsonl`. Its append has no try/catch and terminates the script. | Read a copy or only a short tail. Release the reader, then `S`. Log-lock recovery is not shipped. |
 | Nights end `not searched`; no searcher events or `searcher.jsonl`. | **Open.** Roblox can register its protocol handlers back to itself, bypassing the stand-in, likely during an update. | Stop Revo, close Roblox and rerun that user's searcher install command. The automatic handler guard is not shipped. |
-| Watcher is `quiet`, `out` or `not reporting`. | **Open operational limit.** Game/script stopped, window is minimised/off screen, input failed, or reports cannot reach the hub. `quiet` starts at 60 s without a report. | Keep RDP and Roblox windows visible. Start Account Manager and the multi-instance tool, then `S`; check the watcher console. |
+| Watcher is `quiet`, `out` or `not reporting`. | **Open operational limit.** Game/script stopped, window is minimised/off screen, input failed, or reports cannot reach the hub. `quiet` starts at 60 s without a report. | Keep RDP and Roblox windows visible. Start Account Manager (Multi Roblox on), then `S`; check the watcher console. |
 | Games in other users close when connecting another RDP. | **Open; exact cause unknown.** Seen when opening a new RDP connection. | Connect all four RDPs before games start. Account Manager auto-rejoin brings watchers back; restart Revo as needed. |
 | Screen checks/input stop after minimising RDP, or all work stops after signing out. | **Open operational limit.** These roles need live interactive desktops; signing out ends that user's programs. | Keep all RDP windows open and not minimised. Do not sign out. |
 | Seven watchers in one user crash. | **Open; cause unknown.** Every account adds a Roblox client and resource use. This is an observation, not a measured hard limit. | Start with about four and leave RAM headroom. |
-| A second watcher closes the first. | **Setup limit.** Multiple Roblox windows in one user need a multi-instance tool. | Start your tool before watcher games. It is not included. |
+| A second watcher closes the first. | **Setup limit.** Roblox allows one window per user unless Account Manager's **Multi Roblox** is on. | Turn on **Multi Roblox** in Account Manager's Settings, then press `S` in Vic Hop watchers. |
 | RDP disconnects the other user, or Home cannot host it. | **Setup limit.** Windows has one active session without a wrapper; Home has no RDP host without one. | Use the requirements above and the guide's RDP caveat. |
 | Rejoin says `Invalid Account`, `Invalid Password`, or cannot connect. | **Setup limit.** Account name must match Account Manager's Username exactly, capitals included; login may have expired, web password may be wrong/short, or web server/launch permission is off. | Use the existing Account Manager settings in the guide, a 6+ character web password, and `R` to correct mappings/password. Keep Account Manager running. |
 | Add rejects a `share?code=` link. | **Input limit.** Setup accepts the Bee Swarm game link with `privateServerLinkCode=`, not the share form. | Open the share link in a browser once and copy the address it turns into. |
